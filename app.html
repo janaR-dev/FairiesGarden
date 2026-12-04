@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="rodina">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fairy Study Garden ✧</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Dancing+Script:wght@600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/styles.css">
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+
+<div class="aurora" aria-hidden="true">
+  <span class="b1"></span><span class="b2"></span><span class="b3"></span><span class="b4"></span>
+</div>
+<div class="dust" id="dust" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-orb" id="brandOrb">✧</span>
+    <span class="brand-txt">
+      <strong id="userName">—</strong>
+      <em id="greeting">welcome</em>
+    </span>
+  </div>
+
+  <div class="clock glass" aria-label="Current time">
+    <span class="clock-icon" aria-hidden="true">✧</span>
+    <span class="clock-main">
+      <span id="clockTime">--:--</span>
+      <span class="clock-sec" id="clockSec">00</span>
+    </span>
+    <span class="clock-date" id="clockDate">—</span>
+  </div>
+
+  <div class="top-actions">
+    <button class="pill-btn" id="newVerseBtn">✦ another verse</button>
+    <button class="pill-btn" id="logoutBtn">leave garden</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <article class="quote-card glass">
+      <span class="quote-star" aria-hidden="true">۞</span>
+      <p class="quote-ar" id="quoteArabic" dir="rtl" lang="ar"></p>
+      <p class="quote-en" id="quoteText"></p>
+      <p class="quote-ref" id="quoteRef"></p>
+    </article>
+
+    <aside class="stats-card glass">
+      <div class="stats-grid">
+        <div class="stat"><span id="statTodo">0</span><label>to do</label></div>
+        <div class="stat"><span id="statToday">0</span><label>due today</label></div>
+        <div class="stat"><span id="statOverdue" class="warn">0</span><label>overdue</label></div>
+        <div class="stat"><span id="statDone">0</span><label>bloomed</label></div>
+      </div>
+      <div class="ring-wrap">
+        <div class="ring" id="ring" style="--p:0"><span id="ringPct">0%</span></div>
+        <p class="ring-note">of your tasks bloomed</p>
+      </div>
+    </aside>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="calendar" role="tab">✧ my week</button>
+    <button class="tab" data-tab="tasks" role="tab">✧ tasks</button>
+    <button class="tab" data-tab="materials" role="tab">✧ materials</button>
+  </nav>
+
+  <!-- ================= CALENDAR ================= -->
+  <section class="panel glass" id="tab-calendar">
+    <div class="panel-head">
+      <div>
+        <h2>Your week ✧</h2>
+        <p class="sub" id="weekLabel">—</p>
+      </div>
+      <div class="panel-tools">
+        <button class="icon-btn" id="prevWeek" title="previous week" aria-label="previous week">◀</button>
+        <button class="pill-btn" id="thisWeek">this week</button>
+        <button class="icon-btn" id="nextWeek" title="next week" aria-label="next week">▶</button>
+        <button class="btn primary" id="addEventBtn">＋ add event</button>
+      </div>
+    </div>
+
+    <div class="cal-grid" id="calGrid"></div>
+
+    <div class="cal-foot">
+      <span class="legend"><i class="dot t-lecture"></i>lecture</span>
+      <span class="legend"><i class="dot t-study"></i>study</span>
+      <span class="legend"><i class="dot t-exam"></i>exam</span>
+      <span class="legend"><i class="dot t-event"></i>event</span>
+      <span class="legend"><i class="dot t-personal"></i>personal</span>
+      <span class="legend"><i class="dot t-task"></i>task deadline</span>
+    </div>
+  </section>
+
+  <!-- ================= TASKS ================= -->
+  <section class="panel glass hidden" id="tab-tasks">
+    <div class="panel-head">
+      <div>
+        <h2>Task garden ✧</h2>
+        <p class="sub">every little task is a seed you plant</p>
+      </div>
+      <div class="panel-tools">
+        <select class="input small" id="taskSort" aria-label="sort tasks">
+          <option value="urgency">most urgent first</option>
+          <option value="deadline">soonest deadline</option>
+          <option value="newest">newest first</option>
+          <option value="alpha">A → Z</option>
+        </select>
+        <button class="btn primary" id="addTaskBtn">＋ add task</button>
+      </div>
+    </div>
+
+    <div class="filter-row">
+      <button class="chip active" data-filter="todo">to do</button>
+      <button class="chip" data-filter="all">all</button>
+      <button class="chip" data-filter="done">bloomed</button>
+    </div>
+
+    <div class="task-list" id="taskList"></div>
+  </section>
+
+  <!-- ================= MATERIALS ================= -->
+  <section class="panel glass hidden" id="tab-materials">
+    <div class="panel-head">
+      <div>
+        <h2>Material shelf ✧</h2>
+        <p class="sub">links from your week, your tasks, and your own basket</p>
+      </div>
+      <button class="btn primary" id="addMaterialBtn">＋ add link</button>
+    </div>
+    <div id="materialGroups"></div>
+  </section>
+
+</main>
+
+<div class="toast-wrap" id="toasts" aria-live="polite"></div>
+
+<!-- ================= EVENT MODAL ================= -->
+<div class="modal" id="eventModal">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="eventModalTitle">
+    <div class="sheet-head">
+      <h3 id="eventModalTitle">New event</h3>
+      <button class="icon-btn" data-close aria-label="close">✕</button>
+    </div>
+
+    <div class="field">
+      <label for="evTitle">What is it?</label>
+      <input class="input" id="evTitle" placeholder="e.g. Organic chemistry lecture" maxlength="80">
+    </div>
+
+    <div class="field">
+      <label>Kind</label>
+      <div class="pill-group" id="evTypes">
+        <button type="button" class="pill active" data-type="lecture">lecture</button>
+        <button type="button" class="pill" data-type="study">study</button>
+        <button type="button" class="pill" data-type="exam">exam</button>
+        <button type="button" class="pill" data-type="event">event</button>
+        <button type="button" class="pill" data-type="personal">personal</button>
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div class="field"><label for="evStart">starts</label><input type="time" class="input" id="evStart"></div>
+      <div class="field"><label for="evEnd">ends</label><input type="time" class="input" id="evEnd"></div>
+    </div>
+
+    <div class="field">
+      <label class="switch">
+        <input type="checkbox" id="evWeekly" checked>
+        <span class="track"></span>
+        <span>repeats every week</span>
+      </label>
+    </div>
+
+    <div class="row-2">
+      <div class="field" id="evDayWrap">
+        <label for="evDay">which day</label>
+        <select class="input" id="evDay">
+          <option value="0">Monday</option>
+          <option value="1">Tuesday</option>
+          <option value="2">Wednesday</option>
+          <option value="3">Thursday</option>
+          <option value="4">Friday</option>
+          <option value="5">Saturday</option>
+          <option value="6">Sunday</option>
+        </select>
+      </div>
+      <div class="field hidden" id="evDateWrap">
+        <label for="evDate">which date</label>
+        <input type="date" class="input" id="evDate">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="evNote">notes</label>
+      <textarea class="input" id="evNote" rows="2" placeholder="room, teacher, what to bring…" maxlength="400"></textarea>
+    </div>
+
+    <div class="field">
+      <label>materials</label>
+      <div class="link-list" id="evLinks"></div>
+      <button type="button" class="pill-btn small" id="evAddLink">＋ add link</button>
+    </div>
+
+    <div class="sheet-foot">
+      <button class="btn danger" id="evDelete">remove</button>
+      <span class="spacer"></span>
+      <button class="btn ghost" data-close>cancel</button>
+      <button class="btn primary" id="evSave">save ✧</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= TASK MODAL ================= -->
+<div class="modal" id="taskModal">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle">
+    <div class="sheet-head">
+      <h3 id="taskModalTitle">New task</h3>
+      <button class="icon-btn" data-close aria-label="close">✕</button>
+    </div>
+
+    <div class="field">
+      <label for="ttTitle">What needs doing?</label>
+      <input class="input" id="ttTitle" placeholder="e.g. Revise chapter 4 — genetics" maxlength="90">
+    </div>
+
+    <div class="field">
+      <label>urgency</label>
+      <div class="pill-group" id="ttUrgency">
+        <button type="button" class="pill" data-urgency="low">low</button>
+        <button type="button" class="pill active" data-urgency="medium">medium</button>
+        <button type="button" class="pill" data-urgency="high">high</button>
+        <button type="button" class="pill" data-urgency="critical">critical</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="ttDeadline">deadline</label>
+      <input type="datetime-local" class="input" id="ttDeadline">
+    </div>
+
+    <div class="field">
+      <label for="ttNote">notes</label>
+      <textarea class="input" id="ttNote" rows="2" placeholder="pages, chapters, reminders…" maxlength="400"></textarea>
+    </div>
+
+    <div class="field">
+      <label>materials</label>
+      <div class="link-list" id="ttLinks"></div>
+      <button type="button" class="pill-btn small" id="ttAddLink">＋ add link</button>
+    </div>
+
+    <div class="sheet-foot">
+      <button class="btn danger" id="ttDelete">remove</button>
+      <span class="spacer"></span>
+      <button class="btn ghost" data-close>cancel</button>
+      <button class="btn primary" id="ttSave">save ✧</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MATERIAL MODAL ================= -->
+<div class="modal" id="materialModal">
+  <div class="sheet narrow" role="dialog" aria-modal="true" aria-labelledby="materialModalTitle">
+    <div class="sheet-head">
+      <h3 id="materialModalTitle">New link</h3>
+      <button class="icon-btn" data-close aria-label="close">✕</button>
+    </div>
+
+    <div class="field">
+      <label for="mmLabel">label</label>
+      <input class="input" id="mmLabel" placeholder="e.g. Organic chemistry playlist" maxlength="80">
+    </div>
+
+    <div class="field">
+      <label for="mmUrl">link</label>
+      <input class="input" id="mmUrl" placeholder="https://…" maxlength="500">
+    </div>
+
+    <div class="field">
+      <label for="mmNote">note</label>
+      <input class="input" id="mmNote" placeholder="optional little reminder" maxlength="160">
+    </div>
+
+    <div class="sheet-foot">
+      <button class="btn danger" id="mmDelete">remove</button>
+      <span class="spacer"></span>
+      <button class="btn ghost" data-close>cancel</button>
+      <button class="btn primary" id="mmSave">save ✧</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/users.js"></script>
+<script src="assets/js/dust.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
