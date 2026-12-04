@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="garden">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fairy Study Garden ✧ login</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Dancing+Script:wght@600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body class="login-body">
+
+<div class="aurora" aria-hidden="true">
+  <span class="b1"></span><span class="b2"></span><span class="b3"></span><span class="b4"></span>
+</div>
+<div class="dust" id="dust" aria-hidden="true"></div>
+
+<main class="login-stage">
+  <section class="login-card glass">
+    <p class="eyebrow">✧ a little garden for four friends ✧</p>
+    <h1 class="script-title">Fairy Study Garden</h1>
+    <p class="lede">Pick your name, whisper your birthday, and step into your own pastel corner of the week.</p>
+
+    <div class="name-grid" id="nameGrid"></div>
+
+    <form class="password-area" id="loginForm" autocomplete="off" novalidate>
+      <label class="field-label" for="passInput" id="passLabel">Choose your name first ✧</label>
+
+      <div class="pass-wrap">
+        <input class="input pass-input" id="passInput" type="password" inputmode="numeric"
+               placeholder="your birthday" disabled>
+        <button type="button" class="pass-eye" id="passEye" aria-label="show your birthday">✧</button>
+      </div>
+
+      <p class="hint">hint: day + month + year, no slashes — e.g. 8 May 2007 is 852007</p>
+      <p class="error" id="loginError" role="alert"></p>
+
+      <button class="btn primary big" id="enterBtn" type="submit" disabled>Enter the garden ✧</button>
+    </form>
+
+    <div class="login-quote">
+      <span class="lq-star">۞</span>
+      <p id="loginVerse"></p>
+    </div>
+
+    <a class="back-link hidden" id="backLink" href="app.html">↩ back to your garden</a>
+  </section>
+
+  <p class="login-foot">made with pink ink, glitter &amp; duʿāʾ</p>
+</main>
+
+<script src="assets/js/users.js"></script>
+<script src="assets/js/dust.js"></script>
+<script src="assets/js/login.js"></script>
+</body>
+</html>
