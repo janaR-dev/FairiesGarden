@@ -459,16 +459,48 @@
 
   function closeModals() {
     MODALS.forEach(function (sel) { $(sel).classList.remove('open'); });
-    document.body.style.overflow = '';
+    if (!$('#confirmModal').classList.contains('open')) document.body.style.overflow = '';
+  }
+
+  /* ---------- themed confirm dialog ---------- */
+  let confirmResolve = null;
+
+  function askConfirm(options) {
+    const o = options || {};
+    $('#confirmTitle').textContent = o.title || 'Remove this?';
+    $('#confirmMessage').textContent = o.message || 'This cannot be undone.';
+    $('#confirmGlyph').textContent = o.glyph || '✕';
+    $('#confirmOk').textContent = o.okLabel || 'remove';
+    $('#confirmCancel').textContent = o.cancelLabel || 'keep it';
+    $('#confirmModal').classList.add('open');
+    document.body.style.overflow = 'hidden';
+    setTimeout(function () { $('#confirmCancel').focus(); }, 60);
+    return new Promise(function (resolve) { confirmResolve = resolve; });
+  }
+
+  function settleConfirm(answer) {
+    $('#confirmModal').classList.remove('open');
+    const sheetStillOpen = MODALS.some(function (sel) { return $(sel).classList.contains('open'); });
+    if (!sheetStillOpen) document.body.style.overflow = '';
+    const resolve = confirmResolve;
+    confirmResolve = null;
+    if (resolve) resolve(answer);
   }
 
   document.addEventListener('click', function (e) {
+    if (e.target.closest('#confirmOk')) { settleConfirm(true); return; }
+    if (e.target.closest('#confirmCancel')) { settleConfirm(false); return; }
     if (e.target.closest('[data-close]')) { closeModals(); return; }
-    if (e.target.classList.contains('modal')) closeModals();
+    if (e.target.classList.contains('modal')) {
+      if (e.target.id === 'confirmModal') settleConfirm(false);
+      else closeModals();
+    }
   });
 
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') closeModals();
+    if (e.key !== 'Escape') return;
+    if ($('#confirmModal').classList.contains('open')) { settleConfirm(false); return; }
+    closeModals();
   });
 
   /* ---------- link rows ---------- */
@@ -579,9 +611,14 @@
     renderAll();
   });
 
-  $('#evDelete').addEventListener('click', function () {
+  $('#evDelete').addEventListener('click', async function () {
     if (!editingEventId) return;
-    if (!window.confirm('Remove this event from your week?')) return;
+    const goAhead = await askConfirm({
+      title: 'Remove this event?',
+      message: 'It will drift out of your week — its notes and links go with it.',
+      okLabel: 'remove event'
+    });
+    if (!goAhead) return;
     DB.events = DB.events.filter(function (x) { return x.id !== editingEventId; });
     save();
     closeModals();
@@ -651,9 +688,14 @@
     renderAll();
   });
 
-  $('#ttDelete').addEventListener('click', function () {
+  $('#ttDelete').addEventListener('click', async function () {
     if (!editingTaskId) return;
-    if (!window.confirm('Remove this task?')) return;
+    const goAhead = await askConfirm({
+      title: 'Remove this task?',
+      message: 'This little seed will be pulled from your garden for good.',
+      okLabel: 'remove task'
+    });
+    if (!goAhead) return;
     DB.tasks = DB.tasks.filter(function (x) { return x.id !== editingTaskId; });
     save();
     closeModals();
@@ -699,9 +741,14 @@
     renderAll();
   });
 
-  $('#mmDelete').addEventListener('click', function () {
+  $('#mmDelete').addEventListener('click', async function () {
     if (!editingMaterialId) return;
-    if (!window.confirm('Remove this link from your shelf?')) return;
+    const goAhead = await askConfirm({
+      title: 'Remove this link?',
+      message: 'It will be taken off your material shelf.',
+      okLabel: 'remove link'
+    });
+    if (!goAhead) return;
     DB.materials = DB.materials.filter(function (x) { return x.id !== editingMaterialId; });
     save();
     closeModals();
@@ -712,7 +759,7 @@
   /* =========================================================
      CLICK DELEGATION
      ========================================================= */
-  document.addEventListener('click', function (e) {
+  document.addEventListener('click', async function (e) {
     const trigger = e.target.closest('[data-act]');
     if (!trigger) return;
     const act = trigger.dataset.act;
@@ -737,7 +784,12 @@
 
     if (act === 'del-event') {
       e.stopPropagation();
-      if (!window.confirm('Remove this event from your week?')) return;
+      const goAhead = await askConfirm({
+        title: 'Remove this event?',
+        message: 'It will drift out of your week — its notes and links go with it.',
+        okLabel: 'remove event'
+      });
+      if (!goAhead) return;
       DB.events = DB.events.filter(function (x) { return x.id !== id; });
       save();
       renderAll();
@@ -752,7 +804,12 @@
     }
 
     if (act === 'del-task') {
-      if (!window.confirm('Remove this task?')) return;
+      const goAhead = await askConfirm({
+        title: 'Remove this task?',
+        message: 'This little seed will be pulled from your garden for good.',
+        okLabel: 'remove task'
+      });
+      if (!goAhead) return;
       DB.tasks = DB.tasks.filter(function (x) { return x.id !== id; });
       save();
       renderAll();

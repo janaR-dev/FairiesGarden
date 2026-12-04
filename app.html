@@ -297,6 +297,20 @@
   </div>
 </div>
 
+<!-- ================= CONFIRM DIALOG ================= -->
+<div class="modal confirm-modal" id="confirmModal">
+  <div class="sheet narrow confirm-sheet" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+    <span class="confirm-glyph" id="confirmGlyph" aria-hidden="true">✕</span>
+    <h3 id="confirmTitle">Remove this?</h3>
+    <p class="confirm-msg" id="confirmMessage">This cannot be undone.</p>
+    <div class="sheet-foot">
+      <span class="spacer"></span>
+      <button class="btn ghost" id="confirmCancel">keep it</button>
+      <button class="btn danger solid" id="confirmOk">remove</button>
+    </div>
+  </div>
+</div>
+
 <script src="assets/js/users.js"></script>
 <script src="assets/js/dust.js"></script>
 <script src="assets/js/app.js"></script>
