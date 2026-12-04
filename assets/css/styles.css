@@ -153,6 +153,47 @@ body {
 
 ::selection { background: var(--accent-soft); color: var(--ink); }
 
+/* ---------------- fairytale scrollbars ---------------- */
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-track {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  border-radius: 999px;
+  box-shadow: inset 0 0 6px -2px var(--ring);
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  background-image: linear-gradient(170deg, var(--accent) 0%, var(--accent-deep) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35), 0 0 10px -2px var(--accent);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-image: linear-gradient(170deg, var(--accent-deep) 0%, var(--accent) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55), 0 0 14px 0 var(--accent);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background-image: linear-gradient(170deg, var(--accent-deep) 0%, var(--accent-deep) 100%);
+}
+
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* soft glow border on scrollable panels */
+.sheet::-webkit-scrollbar { width: 10px; }
+.sheet::-webkit-scrollbar-track { margin-block: 1rem; }
+
 
 h1, h2, h3, h4 { margin: 0; font-weight: 700; letter-spacing: -.01em; }
 p { margin: 0; }
