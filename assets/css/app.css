@@ -531,6 +531,14 @@
   font-size: .6rem;
 }
 
+.meta .repeat-tag {
+  color: var(--accent-deep);
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  font-size: .6rem;
+}
+
 .task-card .notes { font-size: .78rem; color: var(--muted); line-height: 1.45; }
 
 .link-chips { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .1rem; }

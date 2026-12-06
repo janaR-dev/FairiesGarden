@@ -171,11 +171,13 @@
     </div>
 
     <div class="field">
-      <label class="switch">
-        <input type="checkbox" id="evWeekly" checked>
-        <span class="track"></span>
-        <span>repeats every week</span>
-      </label>
+      <label>repeats</label>
+      <div class="pill-group" id="evRepeat">
+        <button type="button" class="pill" data-repeat="once">just once</button>
+        <button type="button" class="pill active" data-repeat="weekly">every week</button>
+        <button type="button" class="pill" data-repeat="daily">every day</button>
+      </div>
+      <p class="hint hidden" id="evRepeatHint">it will bloom in your week every single day ✧</p>
     </div>
 
     <div class="row-2">
@@ -243,6 +245,15 @@
     <div class="field">
       <label for="ttDeadline">deadline</label>
       <input type="datetime-local" class="input" id="ttDeadline">
+    </div>
+
+    <div class="field">
+      <label>repeats</label>
+      <div class="pill-group" id="ttRepeat">
+        <button type="button" class="pill active" data-repeat="once">just once</button>
+        <button type="button" class="pill" data-repeat="daily">every day</button>
+      </div>
+      <p class="hint hidden" id="ttRepeatHint">it comes back every day at that time — tick it off today and it reappears tomorrow ✧</p>
     </div>
 
     <div class="field">

@@ -103,8 +103,8 @@
   }
 
   function isOverdue(task) {
-    if (!task.done) {
-      const d = parseDeadline(task.deadline);
+    if (!taskDone(task)) {
+      const d = parseDeadline(taskWhen(task));
       if (d && d.getTime() < Date.now()) return true;
     }
     return false;
@@ -137,6 +137,41 @@
     if (!ev.start && !ev.end) return 'all day';
     if (!ev.end) return ev.start;
     return (ev.start || '') + '–' + ev.end;
+  }
+
+  /* ---------- repeating things ---------- */
+  function eventRepeat(ev) {
+    if (ev.repeat === 'daily' || ev.repeat === 'weekly' || ev.repeat === 'once') return ev.repeat;
+    return ev.weekly ? 'weekly' : 'once';
+  }
+
+  function eventRepeatLabel(ev) {
+    const repeat = eventRepeat(ev);
+    return repeat === 'weekly' ? ' · weekly' : repeat === 'daily' ? ' · daily' : ' · once';
+  }
+
+  function isDailyTask(t) {
+    return t.repeat === 'daily';
+  }
+
+  /* a daily task is only "done" on the day it was ticked off */
+  function taskDone(t) {
+    if (!isDailyTask(t)) return !!t.done;
+    return !!t.doneOn && t.doneOn === isoOf(new Date());
+  }
+
+  /* when a repeating task lands on one particular day (null = not that day) */
+  function taskSlotOn(t, dayIso) {
+    if (!t.deadline) return null;
+    if (!isDailyTask(t)) return t.deadline.slice(0, 10) === dayIso ? t.deadline : null;
+    if (t.deadline.slice(0, 10) > dayIso) return null;
+    return dayIso + 'T' + (t.deadline.slice(11, 16) || '23:59');
+  }
+
+  /* the deadline that matters right now: today's copy for daily tasks */
+  function taskWhen(t) {
+    if (!t.deadline) return '';
+    return taskSlotOn(t, isoOf(new Date())) || t.deadline;
   }
 
   function normalizeUrl(raw) {
@@ -200,14 +235,15 @@
         '<span class="ci-title">' + esc(ev.title) + '</span>' +
         '<span class="ci-actions"><button class="ci-btn" data-act="del-event" data-id="' + ev.id + '" title="remove">✕</button></span>' +
       '</span>' +
-      '<span class="ci-meta">' + esc(timeRange(ev)) + (ev.weekly ? ' · weekly' : ' · once') + '</span>' +
+      '<span class="ci-meta">' + esc(timeRange(ev)) + eventRepeatLabel(ev) + '</span>' +
     '</div>';
   }
 
-  function taskChip(t) {
-    return '<div class="cal-item t-task u-' + esc(t.urgency || 'medium') + (t.done ? ' is-done' : '') + '" data-act="edit-task" data-id="' + t.id + '" title="' + esc(t.title) + '">' +
+  function taskChip(t, when) {
+    const time = when && when.indexOf('T') > -1 ? when.slice(11, 16) : '';
+    return '<div class="cal-item t-task u-' + esc(t.urgency || 'medium') + (taskDone(t) ? ' is-done' : '') + '" data-act="edit-task" data-id="' + t.id + '" title="' + esc(t.title) + '">' +
       '<span class="ci-top"><span class="ci-title">✧ ' + esc(t.title) + '</span></span>' +
-      '<span class="ci-meta">' + (t.deadline ? esc(fmtWhen(t.deadline).split(' · ')[1] || '') : '') + ' · task</span>' +
+      '<span class="ci-meta">' + (time ? esc(time) + ' · ' : '') + 'task' + (isDailyTask(t) ? ' · daily' : '') + '</span>' +
     '</div>';
   }
 
@@ -230,12 +266,18 @@
       const dayIso = isoOf(day);
 
       const events = DB.events
-        .filter(function (ev) { return ev.weekly ? Number(ev.day) === i : ev.date === dayIso; })
+        .filter(function (ev) {
+          const repeat = eventRepeat(ev);
+          if (repeat === 'daily') return true;
+          if (repeat === 'weekly') return Number(ev.day) === i;
+          return ev.date === dayIso;
+        })
         .sort(function (a, b) { return String(a.start || '').localeCompare(String(b.start || '')); });
 
       const tasks = DB.tasks
-        .filter(function (t) { return t.deadline && t.deadline.slice(0, 10) === dayIso; })
-        .sort(function (a, b) { return String(a.deadline).localeCompare(String(b.deadline)); });
+        .map(function (t) { return { task: t, when: taskSlotOn(t, dayIso) }; })
+        .filter(function (slot) { return !!slot.when; })
+        .sort(function (a, b) { return String(a.when).localeCompare(String(b.when)); });
 
       html += '<div class="cal-col' + (dayIso === todayIso ? ' is-today' : '') + '">' +
         '<div class="cal-head">' +
@@ -244,7 +286,7 @@
         '</div>' +
         '<div class="cal-body">' +
           events.map(eventChip).join('') +
-          tasks.map(taskChip).join('') +
+          tasks.map(function (slot) { return taskChip(slot.task, slot.when); }).join('') +
           (events.length + tasks.length === 0 ? '<div class="cal-empty">✦</div>' : '') +
         '</div>' +
         '<button class="cal-add" data-act="add-event" data-day="' + i + '" title="add to ' + DAYS_LONG[i] + '">＋</button>' +
@@ -282,8 +324,8 @@
 
   function visibleTasks() {
     let list = DB.tasks.slice();
-    if (taskFilter === 'todo') list = list.filter(function (t) { return !t.done; });
-    if (taskFilter === 'done') list = list.filter(function (t) { return t.done; });
+    if (taskFilter === 'todo') list = list.filter(function (t) { return !taskDone(t); });
+    if (taskFilter === 'done') list = list.filter(function (t) { return taskDone(t); });
 
     if (taskSort === 'urgency') {
       list.sort(function (a, b) {
@@ -338,16 +380,19 @@
     }
 
     list.innerHTML = items.map(function (t) {
+      const done = taskDone(t);
       const overdue = isOverdue(t);
-      return '<article class="task-card u-' + esc(t.urgency || 'medium') + (t.done ? ' done' : '') + '" data-id="' + t.id + '">' +
-        '<button class="check" data-act="toggle" data-id="' + t.id + '" aria-label="mark done">' + (t.done ? '✓' : '') + '</button>' +
+      const when = taskWhen(t);
+      return '<article class="task-card u-' + esc(t.urgency || 'medium') + (done ? ' done' : '') + '" data-id="' + t.id + '">' +
+        '<button class="check" data-act="toggle" data-id="' + t.id + '" aria-label="mark done">' + (done ? '✓' : '') + '</button>' +
         '<div class="task-main">' +
           '<header>' +
             '<h3>' + esc(t.title) + '</h3>' +
             '<span class="u-pill">' + esc(URGENCY_LABEL[t.urgency] || 'medium') + '</span>' +
           '</header>' +
           '<p class="meta"><span class="dot" style="background:var(--u)"></span>' +
-            esc(fmtWhen(t.deadline)) + ' · ' + esc(relTime(t.deadline, t.done)) +
+            esc(fmtWhen(when)) + ' · ' + esc(relTime(when, done)) +
+            (isDailyTask(t) ? ' · <span class="repeat-tag">every day</span>' : '') +
             (overdue ? ' <span class="overdue-tag">overdue</span>' : '') +
           '</p>' +
           (t.note ? '<p class="notes">' + esc(t.note) + '</p>' : '') +
@@ -365,11 +410,11 @@
 
   function renderStats() {
     const total = DB.tasks.length;
-    const done = DB.tasks.filter(function (t) { return t.done; }).length;
+    const done = DB.tasks.filter(taskDone).length;
     const todo = total - done;
     const todayIso = isoOf(new Date());
     const dueToday = DB.tasks.filter(function (t) {
-      return !t.done && t.deadline && t.deadline.slice(0, 10) === todayIso;
+      return !taskDone(t) && !!taskSlotOn(t, todayIso);
     }).length;
     const overdue = DB.tasks.filter(isOverdue).length;
     const pct = total ? Math.round((done / total) * 100) : 0;
@@ -545,10 +590,11 @@
      ========================================================= */
   let editingEventId = null;
 
-  function syncWeeklyUI() {
-    const weekly = $('#evWeekly').checked;
-    $('#evDayWrap').classList.toggle('hidden', !weekly);
-    $('#evDateWrap').classList.toggle('hidden', weekly);
+  function syncRepeatUI() {
+    const repeat = pillValue($('#evRepeat'), 'repeat', 'weekly');
+    $('#evDayWrap').classList.toggle('hidden', repeat !== 'weekly');
+    $('#evDateWrap').classList.toggle('hidden', repeat !== 'once');
+    $('#evRepeatHint').classList.toggle('hidden', repeat !== 'daily');
   }
 
   function openEventModal(ev, presetDay) {
@@ -556,7 +602,7 @@
     $('#eventModalTitle').textContent = ev ? 'Edit event ✧' : 'New event ✧';
     $('#evTitle').value = ev ? ev.title : '';
     setPillGroup($('#evTypes'), 'type', ev ? (ev.type || 'lecture') : 'lecture');
-    $('#evWeekly').checked = ev ? !!ev.weekly : true;
+    setPillGroup($('#evRepeat'), 'repeat', ev ? eventRepeat(ev) : 'weekly');
 
     const todayIdx = (new Date().getDay() + 6) % 7;
     const day = ev && ev.day != null ? ev.day : (presetDay != null ? presetDay : todayIdx);
@@ -567,13 +613,18 @@
     $('#evNote').value = ev ? (ev.note || '') : '';
     renderLinkRows($('#evLinks'), ev ? ev.links : []);
     $('#evDelete').style.display = ev ? '' : 'none';
-    syncWeeklyUI();
+    syncRepeatUI();
     openModal('#eventModal');
     setTimeout(function () { $('#evTitle').focus(); }, 60);
   }
 
   $('#evAddLink').addEventListener('click', function () { addLinkRow($('#evLinks'), {}); });
-  $('#evWeekly').addEventListener('change', syncWeeklyUI);
+  $('#evRepeat').addEventListener('click', function (e) {
+    const pill = e.target.closest('.pill');
+    if (!pill) return;
+    setPillGroup($('#evRepeat'), 'repeat', pill.dataset.repeat);
+    syncRepeatUI();
+  });
   $('#evTypes').addEventListener('click', function (e) {
     const pill = e.target.closest('.pill');
     if (pill) setPillGroup($('#evTypes'), 'type', pill.dataset.type);
@@ -583,13 +634,14 @@
     const title = $('#evTitle').value.trim();
     if (!title) { $('#evTitle').focus(); toast('Give your event a name first ✧'); return; }
 
-    const weekly = $('#evWeekly').checked;
+    const repeat = pillValue($('#evRepeat'), 'repeat', 'weekly');
     const payload = {
       title: title,
       type: pillValue($('#evTypes'), 'type', 'lecture'),
-      weekly: weekly,
-      day: weekly ? Number($('#evDay').value) : null,
-      date: weekly ? null : ($('#evDate').value || isoOf(new Date())),
+      repeat: repeat,
+      weekly: repeat === 'weekly',
+      day: repeat === 'weekly' ? Number($('#evDay').value) : null,
+      date: repeat === 'once' ? ($('#evDate').value || isoOf(new Date())) : null,
       start: $('#evStart').value,
       end: $('#evEnd').value,
       note: $('#evNote').value.trim(),
@@ -636,6 +688,8 @@
     $('#taskModalTitle').textContent = task ? 'Edit task ✧' : 'New task ✧';
     $('#ttTitle').value = task ? task.title : '';
     setPillGroup($('#ttUrgency'), 'urgency', task ? (task.urgency || 'medium') : 'medium');
+    setPillGroup($('#ttRepeat'), 'repeat', task && isDailyTask(task) ? 'daily' : 'once');
+    syncTaskRepeatUI();
 
     if (task && task.deadline) {
       $('#ttDeadline').value = task.deadline;
@@ -659,6 +713,18 @@
     if (pill) setPillGroup($('#ttUrgency'), 'urgency', pill.dataset.urgency);
   });
 
+  function syncTaskRepeatUI() {
+    const daily = pillValue($('#ttRepeat'), 'repeat', 'once') === 'daily';
+    $('#ttRepeatHint').classList.toggle('hidden', !daily);
+  }
+
+  $('#ttRepeat').addEventListener('click', function (e) {
+    const pill = e.target.closest('.pill');
+    if (!pill) return;
+    setPillGroup($('#ttRepeat'), 'repeat', pill.dataset.repeat);
+    syncTaskRepeatUI();
+  });
+
   $('#ttSave').addEventListener('click', function () {
     const title = $('#ttTitle').value.trim();
     if (!title) { $('#ttTitle').focus(); toast('Give your task a name first ✧'); return; }
@@ -666,6 +732,7 @@
     const payload = {
       title: title,
       urgency: pillValue($('#ttUrgency'), 'urgency', 'medium'),
+      repeat: pillValue($('#ttRepeat'), 'repeat', 'once'),
       deadline: $('#ttDeadline').value || '',
       note: $('#ttNote').value.trim(),
       links: readLinks($('#ttLinks'))
@@ -678,6 +745,7 @@
     } else {
       payload.id = uid();
       payload.done = false;
+      payload.doneOn = '';
       payload.createdAt = Date.now();
       DB.tasks.push(payload);
       toast('Task planted ✧');
@@ -820,10 +888,16 @@
     if (act === 'toggle') {
       const t = DB.tasks.find(function (x) { return x.id === id; });
       if (!t) return;
-      t.done = !t.done;
+      const wasDone = taskDone(t);
+      if (isDailyTask(t)) {
+        t.done = !wasDone;
+        t.doneOn = wasDone ? '' : isoOf(new Date());
+      } else {
+        t.done = !wasDone;
+      }
       save();
       renderAll();
-      if (t.done) { sparkleBurst(); toast('One more flower bloomed ✿'); }
+      if (!wasDone) { sparkleBurst(); toast('One more flower bloomed ✿'); }
       else toast('Back on the list ✧');
       return;
     }
