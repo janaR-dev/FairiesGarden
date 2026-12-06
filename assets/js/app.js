@@ -597,6 +597,14 @@
     $('#evRepeatHint').classList.toggle('hidden', repeat !== 'daily');
   }
 
+  function syncEventTimes() {
+    const start = $('#evStart').value;
+    const end = $('#evEnd').value;
+    const wrong = !!start && !!end && end < start;
+    $('#evTimeWarn').classList.toggle('hidden', !wrong);
+    return !wrong;
+  }
+
   function openEventModal(ev, presetDay) {
     editingEventId = ev ? ev.id : null;
     $('#eventModalTitle').textContent = ev ? 'Edit event ✧' : 'New event ✧';
@@ -614,11 +622,14 @@
     renderLinkRows($('#evLinks'), ev ? ev.links : []);
     $('#evDelete').style.display = ev ? '' : 'none';
     syncRepeatUI();
+    syncEventTimes();
     openModal('#eventModal');
     setTimeout(function () { $('#evTitle').focus(); }, 60);
   }
 
   $('#evAddLink').addEventListener('click', function () { addLinkRow($('#evLinks'), {}); });
+  $('#evStart').addEventListener('input', syncEventTimes);
+  $('#evEnd').addEventListener('input', syncEventTimes);
   $('#evRepeat').addEventListener('click', function (e) {
     const pill = e.target.closest('.pill');
     if (!pill) return;
@@ -633,6 +644,11 @@
   $('#evSave').addEventListener('click', function () {
     const title = $('#evTitle').value.trim();
     if (!title) { $('#evTitle').focus(); toast('Give your event a name first ✧'); return; }
+    if (!syncEventTimes()) {
+      toast('The end can’t come before the start ✧');
+      $('#evEnd').focus();
+      return;
+    }
 
     const repeat = pillValue($('#evRepeat'), 'repeat', 'weekly');
     const payload = {
