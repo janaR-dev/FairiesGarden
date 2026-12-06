@@ -181,22 +181,27 @@
       <p class="hint hidden" id="evRepeatHint">it will bloom in your week every single day ✧</p>
     </div>
 
-    <div class="row-2">
-      <div class="field" id="evDayWrap">
-        <label for="evDay">which day</label>
-        <select class="input" id="evDay">
-          <option value="0">Monday</option>
-          <option value="1">Tuesday</option>
-          <option value="2">Wednesday</option>
-          <option value="3">Thursday</option>
-          <option value="4">Friday</option>
-          <option value="5">Saturday</option>
-          <option value="6">Sunday</option>
-        </select>
-      </div>
-      <div class="field hidden" id="evDateWrap">
-        <label for="evDate">which date</label>
+    <div class="field hidden" id="evDayWrap">
+      <label for="evDay">which day</label>
+      <select class="input" id="evDay">
+        <option value="0">Monday</option>
+        <option value="1">Tuesday</option>
+        <option value="2">Wednesday</option>
+        <option value="3">Thursday</option>
+        <option value="4">Friday</option>
+        <option value="5">Saturday</option>
+        <option value="6">Sunday</option>
+      </select>
+    </div>
+
+    <div class="row-2 hidden" id="evDateWrap">
+      <div class="field">
+        <label for="evDate">starts on</label>
         <input type="date" class="input" id="evDate">
+      </div>
+      <div class="field">
+        <label for="evEndDate">ends on</label>
+        <input type="date" class="input" id="evEndDate">
       </div>
     </div>
 

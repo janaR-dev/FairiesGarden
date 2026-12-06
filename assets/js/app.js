@@ -145,9 +145,24 @@
     return ev.weekly ? 'weekly' : 'once';
   }
 
+  /* the last day an event is on — falls back to its start for single-day ones */
+  function eventLastDate(ev) {
+    if (!ev.date) return '';
+    return ev.endDate && ev.endDate > ev.date ? ev.endDate : ev.date;
+  }
+
+  function shortDay(iso) {
+    const d = parseDeadline(iso + 'T00:00');
+    if (!d) return '';
+    return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  }
+
   function eventRepeatLabel(ev) {
     const repeat = eventRepeat(ev);
-    return repeat === 'weekly' ? ' · weekly' : repeat === 'daily' ? ' · daily' : ' · once';
+    if (repeat === 'weekly') return ' · weekly';
+    if (repeat === 'daily') return ' · daily';
+    const last = eventLastDate(ev);
+    return last && last !== ev.date ? ' · until ' + shortDay(last) : ' · once';
   }
 
   function isDailyTask(t) {
@@ -270,7 +285,7 @@
           const repeat = eventRepeat(ev);
           if (repeat === 'daily') return true;
           if (repeat === 'weekly') return Number(ev.day) === i;
-          return ev.date === dayIso;
+          return !!ev.date && ev.date <= dayIso && dayIso <= eventLastDate(ev);
         })
         .sort(function (a, b) { return String(a.start || '').localeCompare(String(b.start || '')); });
 
@@ -598,9 +613,14 @@
   }
 
   function syncEventTimes() {
+    const repeat = pillValue($('#evRepeat'), 'repeat', 'weekly');
+    const startDate = repeat === 'once' ? ($('#evDate').value || isoOf(new Date())) : '';
+    const endDate = repeat === 'once' ? ($('#evEndDate').value || startDate) : '';
     const start = $('#evStart').value;
     const end = $('#evEnd').value;
-    const wrong = !!start && !!end && end < start;
+    const startKey = start ? startDate + 'T' + start : '';
+    const endKey = end ? endDate + 'T' + end : '';
+    const wrong = !!startKey && !!endKey && endKey < startKey;
     $('#evTimeWarn').classList.toggle('hidden', !wrong);
     return !wrong;
   }
@@ -616,6 +636,7 @@
     const day = ev && ev.day != null ? ev.day : (presetDay != null ? presetDay : todayIdx);
     $('#evDay').value = String(day);
     $('#evDate').value = ev && ev.date ? ev.date : isoOf(new Date());
+    $('#evEndDate').value = ev && ev.endDate ? ev.endDate : (ev && ev.date ? ev.date : isoOf(new Date()));
     $('#evStart').value = ev && ev.start ? ev.start : '09:00';
     $('#evEnd').value = ev && ev.end ? ev.end : '10:30';
     $('#evNote').value = ev ? (ev.note || '') : '';
@@ -630,11 +651,14 @@
   $('#evAddLink').addEventListener('click', function () { addLinkRow($('#evLinks'), {}); });
   $('#evStart').addEventListener('input', syncEventTimes);
   $('#evEnd').addEventListener('input', syncEventTimes);
+  $('#evDate').addEventListener('input', syncEventTimes);
+  $('#evEndDate').addEventListener('input', syncEventTimes);
   $('#evRepeat').addEventListener('click', function (e) {
     const pill = e.target.closest('.pill');
     if (!pill) return;
     setPillGroup($('#evRepeat'), 'repeat', pill.dataset.repeat);
     syncRepeatUI();
+    syncEventTimes();
   });
   $('#evTypes').addEventListener('click', function (e) {
     const pill = e.target.closest('.pill');
@@ -658,6 +682,7 @@
       weekly: repeat === 'weekly',
       day: repeat === 'weekly' ? Number($('#evDay').value) : null,
       date: repeat === 'once' ? ($('#evDate').value || isoOf(new Date())) : null,
+      endDate: repeat === 'once' ? ($('#evEndDate').value || $('#evDate').value || isoOf(new Date())) : null,
       start: $('#evStart').value,
       end: $('#evEnd').value,
       note: $('#evNote').value.trim(),
