@@ -273,6 +273,84 @@ input, select, textarea, button { font-family: inherit; }
   100% { transform: translate3d(-1.5vw, -108vh, 0) scale(.6); opacity: 0; }
 }
 
+/* butterflies — light themes only */
+.butterflies { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+
+html[data-theme="basmala"] .butterflies,
+html[data-theme="jana"] .butterflies { display: none; }
+
+.butterfly {
+  position: absolute;
+  left: 0;
+  top: var(--y);
+  width: var(--sz);
+  height: var(--sz);
+  perspective: 60px;
+  opacity: 0;
+  animation-name: flyAcross;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.butterfly.flip { animation-direction: reverse; }
+
+@keyframes flyAcross {
+  0%   { transform: translate3d(-14vw, 0, 0) rotate(var(--tilt)); opacity: 0; }
+  6%   { opacity: var(--op); }
+  25%  { transform: translate3d(14vw, calc(var(--bob) * -1), 0) rotate(calc(var(--tilt) * -1)); }
+  50%  { transform: translate3d(50vw, var(--bob), 0) rotate(var(--tilt)); }
+  75%  { transform: translate3d(82vw, calc(var(--bob) * -1), 0) rotate(calc(var(--tilt) * -1)); }
+  94%  { opacity: var(--op); }
+  100% { transform: translate3d(114vw, 0, 0) rotate(var(--tilt)); opacity: 0; }
+}
+
+.bf-wing {
+  position: absolute;
+  top: 8%;
+  width: 46%;
+  height: 68%;
+  background:
+    radial-gradient(circle at 35% 32%, rgba(255, 255, 255, .85) 0 16%, transparent 17%),
+    linear-gradient(135deg, var(--bf1), var(--bf2));
+  box-shadow: 0 0 8px -2px var(--bf1);
+  animation: .42s ease-in-out infinite;
+}
+
+.bf-wing.l {
+  left: 4%;
+  transform-origin: right center;
+  border-radius: 88% 12% 60% 40% / 62% 38% 62% 38%;
+  animation-name: flapL;
+}
+
+.bf-wing.r {
+  right: 4%;
+  transform-origin: left center;
+  border-radius: 12% 88% 40% 60% / 38% 62% 38% 62%;
+  animation-name: flapR;
+}
+
+@keyframes flapL {
+  0%, 100% { transform: rotateY(0deg); }
+  50%      { transform: rotateY(62deg); }
+}
+
+@keyframes flapR {
+  0%, 100% { transform: rotateY(0deg); }
+  50%      { transform: rotateY(-62deg); }
+}
+
+.bf-body {
+  position: absolute;
+  left: 45%;
+  top: 16%;
+  width: 10%;
+  height: 60%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--bf1), rgba(90, 50, 78, .8));
+}
+
 /* ---------------- glass + buttons ---------------- */
 
 .glass {
